@@ -31,9 +31,9 @@ verilog:
 	cd tests/test_multi_device ; make clean sim WAVES=0 && ../rtlflo/combine_results.py
 	cd tests/test_poll ; make clean sim WAVES=0 && ../rtlflo/combine_results.py
 	cd tests/test_timing ; make clean sim WAVES=0 && ../rtlflo/combine_results.py
-	cd tests/test_addrmap ; make clean sim WAVES=0 RDL_ARGS="-P REGWIDTH=8" && ../rtlflo/combine_results.py
-	cd tests/test_addrmap ; make clean sim WAVES=0 RDL_ARGS="-P REGWIDTH=16" && ../rtlflo/combine_results.py
-	cd tests/test_addrmap ; make clean sim WAVES=0 RDL_ARGS="-P REGWIDTH=32" && ../rtlflo/combine_results.py
+	cd tests/test_addrmap ; make clean sim WAVES=0 REGWIDTH=8 && ../rtlflo/combine_results.py
+	cd tests/test_addrmap ; make clean sim WAVES=0 REGWIDTH=16 && ../rtlflo/combine_results.py
+	cd tests/test_addrmap ; make clean sim WAVES=0 REGWIDTH=32 && ../rtlflo/combine_results.py
 	cd tests/test_interface ; make clean sim WAVES=0 && ../rtlflo/combine_results.py
 	cd tests/test_interface_noenable ; make clean sim WAVES=0 && ../rtlflo/combine_results.py
 
