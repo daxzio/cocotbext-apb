@@ -65,6 +65,10 @@ from .protect import (
 )
 from .protocol import ApbPhaseChecker, ApbPhaseStats
 
+# Keep legacy aliases bound for `from cocotbext.apb import ApbMaster` /
+# `ApbSlave`. Intentionally omitted from __all__.
+_LEGACY_ALIASES = (ApbMaster, ApbSlave)
+
 __all__ = [
     "HAVE_COCOTBEXT_INTERFACE",
     "APBInstructionErr",
