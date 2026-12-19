@@ -15,3 +15,10 @@ combined_results.xml
 dist/
 m3-dapswjdp/
 *tests/*/cocotbext
+# Vivado XSim scratch (xvlog/xelab/xvhdl protobuf caches)
+xvlog.pb
+xelab.pb
+xvhdl.pb
+.Xil/
+xsim.dir/
+venv*/

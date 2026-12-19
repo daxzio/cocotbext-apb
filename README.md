@@ -27,6 +27,75 @@ Installation for active development:
     $ git clone https://github.com/daxzio/cocotbext-apb
     $ pip install -e cocotbext-apb
 
+## Running the tests
+
+The testbenches are cocotb suites driven by the Make flow. Icarus is the default
+simulator; any simulator cocotb supports can be selected with `SIM`.
+
+    $ cd tests/test_basic
+    $ make clean sim WAVES=0                 # icarus
+    $ make clean sim WAVES=0 SIM=xezim       # xezim
+    $ make clean sim SIM=xsim                # Vivado XSim (see below)
+
+`xezim` is the SystemVerilog simulator written in Rust. It needs no compile step
+(it elaborates at run time), it is loaded through cocotb's Icarus VPI library, and
+it is capped by a default `--max-time 10s` that cuts off longer tests - raise it
+with `XEZIM_MAX_TIME=60s`. Its makefile lives in `cocotb_tools/makefiles/simulators/`
+of the installed cocotb, so the version of cocotb matters: on cocotb 2.0.x that
+file calls `find_command()`, which only exists in newer `Makefile.inc`s.
+`tests/rtlflo/cocotb_helper.mak` supplies the definition when the installed
+cocotb does not, and leaves a real one alone.
+
+The whole regression runs on it:
+
+    $ make verilog SIM=xezim
+
+### Vivado XSim
+
+XSim has no VPI/VHPI, so cocotb ships no simulator makefile for it and a bare
+`SIM=xsim` cannot be handled by cocotb's own Make flow. The repo wires it up
+anyway: `make sim SIM=xsim` is routed to
+[cocotb-vivado](https://github.com/themperek/cocotb-vivado) by
+`tests/rtlflo/xsim_helper.mak`, which hands the already-resolved `TOPLEVEL`,
+`MODULE` and `VERILOG_SOURCES` to `tests/xsim_make.py`. That elaborates with
+`xvlog`/`xelab` and loads the snapshot (`xsimk.so`) through XSI in-process:
+
+    $ make venv-xsim                     # venv.2.0.0: cocotb >= 2.0 + cocotb-vivado + -e .
+    $ source /path/to/Vivado/<version>/settings64.sh
+    $ make xsim                          # smoke: tests/test_basic on XSim
+    $ make sim SIM=xsim                  # whole regression (uses venv if present)
+    $ cd tests/test_basic && make clean sim SIM=xsim                  # one suite
+    $ cd tests/test_basic && make sim SIM=xsim TESTCASE=test_dut_basic   # one testcase
+
+Artifacts land in the usual places: results in `results.xml` next to the suite
+Makefile, snapshot and waveforms in `sim_build_xsim/`, both removed by
+`make clean`. `WAVES=1` (the suite default) writes XSim's native `.wdb`;
+`VIVADO_WAVE_FORMAT=vcd` switches to a VCD dump. As with the other simulators,
+dropping `clean` between runs reuses cocotb-vivado's content-hash cache and
+skips `xvlog`/`xelab` entirely.
+
+`make vivado` is the alternative entry point: `tests/test_vivado.py` maps each
+suite to a `runner.build()`/`runner.test()` pair and reports one pytest test
+per suite, with per-suite build directories under `sim_build_vivado/`. Both
+paths run the same `@cocotb.test()` cases. Relative to `make verilog`: the RTL
+is taken from the checked-in sources (run `make regblock` in a suite directory
+if a generated file is stale), and `test_misc`/`test_external` are not
+included.
+
+One XSim caveat found while bringing this up: 2025.1 leaves the outputs of a
+combinational block that assigns several signals through a chain of sequential
+`if` statements at `X` after reset release. `tests/test_poll/dut.sv` is split
+into one block per signal for that reason (Icarus and Questa accept either
+form), so an XSim-only failure of that shape is worth checking against the
+other simulators before blaming the VIP.
+
+Keep the Vivado environment out of other simulator shells: with
+`settings64.sh` sourced, Vivado's `lib/lnx64.o` on `LD_LIBRARY_PATH` can break
+Verilator binaries (old `libstdc++`). Both `make vivado` and `make sim
+SIM=xsim` only touch `LD_LIBRARY_PATH` inside their own Python process (pytest
+or `tests/xsim_make.py`), so running `make verilog SIM=verilator` from a shell
+that never sourced it stays clean.
+
 ## Documentation and usage examples
 
 See the `tests` directory for complete testbenches using these modules.

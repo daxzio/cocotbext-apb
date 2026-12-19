@@ -1,4 +1,21 @@
 SIM?=icarus
+PYTHON?=python
+# Virtualenv used by the XSim helpers below (cocotb >= 2.0 + cocotb-vivado).
+VENV?=venv.2.0.0
+VENV_PYTHON:=$(VENV)/bin/python
+ifeq ($(SIM),xsim)
+ifneq ($(wildcard $(VENV_PYTHON)),)
+PYTHON:=$(VENV_PYTHON)
+export PYTHON
+endif
+endif
+# Absolute form so per-suite sub-makes (cwd = tests/<suite>) can use the same
+# interpreter the caller named relative to the repo root. A bare command name
+# like `python` is passed through for normal PATH lookup. abspath, not
+# realpath: a venv's bin/python is a symlink to the system interpreter and
+# resolving it would silently leave the venv.
+PYTHON_ABS:=$(if $(findstring /,$(PYTHON)),$(abspath $(PYTHON)),$(PYTHON))
+export PYTHON_ABS
 
 default: verilog vhdl
 
@@ -22,6 +39,34 @@ verilog:
 
 vhdl:
 	# VHDL tests would go here if any are added
+
+# Same suites as `verilog`, with the simulator selected by SIM. `make sim`
+# alone is Icarus; SIM=xsim routes every suite through the Vivado XSim shim
+# (tests/rtlflo/xsim_helper.mak, driven by tests/xsim_make.py). Needs
+# cocotb-vivado and Vivado's settings64.sh sourced.
+sim: verilog
+
+# Vivado XSim target. Needs cocotb-vivado (pip install cocotb-vivado), cocotb
+# >= 2.0, and Vivado's settings64.sh sourced (xvlog/xelab on PATH). Runs the
+# same suites as `verilog`, one pytest test per suite; VIVADO_ARGS is passed
+# through to pytest (-k, --log-cli-level, ...). e.g.
+#   make vivado PYTHON=venv.2.0.0/bin/python VIVADO_ARGS="-k basic"
+vivado:
+	COCOTB_VIVADO=1 $(PYTHON) -m pytest tests/test_vivado.py -v $(VIVADO_ARGS)
+
+# One-shot XSim smoke test (tests/test_basic). Source Vivado settings64.sh first.
+.PHONY: xsim
+xsim:
+	cd tests/test_basic && $(MAKE) clean sim SIM=xsim WAVES=0 \
+		PYTHON=$(abspath $(VENV_PYTHON)) PYTHON_ABS=$(abspath $(VENV_PYTHON))
+
+# Create $(VENV) if needed and install cocotb >= 2.0, cocotb-vivado, and this package.
+.PHONY: venv-xsim
+venv-xsim:
+	@test -x $(VENV_PYTHON) || $(PYTHON) -m venv $(VENV)
+	$(VENV_PYTHON) -m pip install --upgrade pip
+	$(VENV_PYTHON) -m pip install 'cocotb>=2.0' cocotb-vivado
+	$(VENV_PYTHON) -m pip install -e .
 
 lint:
 	pyflakes cocotbext

@@ -223,7 +223,7 @@ class ApbHost(ApbBase):
 
     def _restart(self) -> None:
         if self._run_coroutine_obj is not None:
-            self._run_coroutine_obj.kill()
+            self._run_coroutine_obj.cancel()
         self._run_coroutine_obj = start_soon(self._run())
 
     @property

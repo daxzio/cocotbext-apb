@@ -36,6 +36,7 @@ from .constants import (
     APBSlvErr,
     APBWriteOnlyErr,
 )
+from .protect import address_in_list
 
 
 class InvalidAccess(Exception):
@@ -66,20 +67,7 @@ class ApbDevice(ApbBase):
         self._run_coroutine_obj = start_soon(self._run())
 
     def _address_in(self, address, addresses):
-        for addrs in addresses:
-            if isinstance(addrs, int):
-                if addrs == address:
-                    return True
-            elif isinstance(addrs, (list, tuple)):
-                if addrs[1] < addrs[0]:
-                    raise ValueError(f"Address range needs to be increasing , {addrs}")
-                if len(addrs) != 2:
-                    raise ValueError(f"Address range needs to be 2 value , {addrs}")
-                if addrs[0] <= address < addrs[1]:
-                    return True
-            else:
-                raise TypeError(f"Unknown addr type , {addrs}")
-        return False
+        return address_in_list(address, addresses)
 
     def check_address(self, address, prot, addresses, prot_type, exception):
         if prot is not None:

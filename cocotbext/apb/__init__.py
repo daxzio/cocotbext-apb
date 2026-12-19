@@ -54,7 +54,16 @@ from .constants import (
     APBSlvErr,
     APBWriteOnlyErr,
 )
-from .version import __version__
+from .protect import (
+    address_in_list,
+    configure_protect_regions,
+    is_legal_peripheral_addr,
+    periph_instruction_addrs,
+    periph_privileged_addrs,
+    periph_ro_addrs,
+    periph_wo_addrs,
+)
+from .protocol import ApbPhaseChecker, ApbPhaseStats
 
 __all__ = [
     "HAVE_COCOTBEXT_INTERFACE",
@@ -75,6 +84,15 @@ __all__ = [
     "ApbMonitor",
     "ApbProt",
     "ApbRam",
+    "ApbPhaseChecker",
+    "ApbPhaseStats",
+    "address_in_list",
+    "configure_protect_regions",
+    "is_legal_peripheral_addr",
+    "periph_instruction_addrs",
+    "periph_privileged_addrs",
+    "periph_ro_addrs",
+    "periph_wo_addrs",
     "MemoryInterface",
     "MemoryRegion",
     "PeripheralRegion",
